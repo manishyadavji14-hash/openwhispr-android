@@ -6,12 +6,13 @@ Unofficial Android APK builds of [OpenWhispr Mobile](https://github.com/OpenWhis
 
 | File | App version | Source | Size | SHA-256 |
 |---|---|---|---|---|
-| [OpenWhispr-1.4.1-build3-android-arm64-unofficial.apk](dist/OpenWhispr-1.4.1-build3-android-arm64-unofficial.apk) | 1.4.1 (versionCode 3) | tag [`v1.12.6`](https://github.com/OpenWhispr/openwhispr/releases/tag/v1.12.6) (`5f6c3ae`) | 68,517,034 bytes | `24534884a6ed2409ff81890c010ad1758aed99b6f4e173abbbba8784ab8f3f25` |
+| [OpenWhispr-1.4.1-build4-android-arm64-unofficial.apk](dist/OpenWhispr-1.4.1-build4-android-arm64-unofficial.apk) | 1.4.1 (versionCode 4) | tag [`v1.12.6`](https://github.com/OpenWhispr/openwhispr/releases/tag/v1.12.6) (`5f6c3ae`) | 68,518,110 bytes | `90f8e610b5901022158841ae4cb9e21f201806cc40fb29c5ecabf2424eb6154a` |
 
 History:
 - Build 1 closed right after opening.
 - Build 2 added an on-screen crash reporter, which showed the cause: `ColorValue: None of the paths in the resource_paths array resolved to a color resource` (iOS color `systemGreen` used as an SVG stroke).
 - Build 3 fixes that crash (change 7 below).
+- Build 4 fixes on-device transcription failing with "Invalid WAV file" (change 8 below).
 
 - Android 7.0+ (minSdk 24, targetSdk 36), arm64-v8a only.
 - App ID `io.github.manishyadavji14hash.openwhispr`, so it installs alongside any future official app.
@@ -48,3 +49,4 @@ Changes made after prebuild so the release build compiles:
 
 Then `./gradlew assembleRelease`.
 7. Build 3: patched React Native's Android `PlatformColor` ([patches/react-native-android-ios-platformcolor.diff](patches/react-native-android-ios-platformcolor.diff)). The app uses iOS semantic colors (`label`, `systemGreen`, `tertiaryLabel`, ...) directly and through NativeWind's `platformColor()`. Android can only resolve `@color/...` resources or `?attr` theme attributes, so an iOS name throws while drawing and kills the app. The patch returns the app's own hex fallback when one is passed, otherwise the iOS light-mode value, otherwise black. Delete `android/app/build/generated/assets` after applying it so Gradle re-bundles the JS.
+8. Build 4: on Android the app records AAC `.m4a`, but whisper.rn only reads 16 kHz mono PCM WAV, and the app's converter (`modules/audio-tools`) is iOS-only. Added an Android implementation of `AudioTools.transcodeToWav` ([patches/audio-tools-android/](patches/audio-tools-android/)) using `MediaExtractor`/`MediaCodec` with mono downmix and 16 kHz resampling, and changed `LocalWhisperService.transcribe` to convert non-WAV files on Android before calling Whisper and delete the temp file afterwards ([patches/local-whisper-android-transcode.diff](patches/local-whisper-android-transcode.diff)).

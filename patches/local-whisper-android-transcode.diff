@@ -1,0 +1,51 @@
+diff --git a/openwhispr-mobile/src/services/transcription/LocalWhisperService.ts b/openwhispr-mobile/src/services/transcription/LocalWhisperService.ts
+index 41c0d25..b7c4d48 100644
+--- a/openwhispr-mobile/src/services/transcription/LocalWhisperService.ts
++++ b/openwhispr-mobile/src/services/transcription/LocalWhisperService.ts
+@@ -1,4 +1,6 @@
+ import { initWhisper, type WhisperContext } from 'whisper.rn';
++import { Platform } from 'react-native';
++import { requireOptionalNativeModule } from 'expo';
+ import * as FileSystem from 'expo-file-system/legacy';
+ import { TranscriptionResponse } from '../../types';
+ import { refreshKeyboardEngine } from './keyboardEngineRefresh';
+@@ -164,7 +166,24 @@ export class LocalWhisperService {
+ 
+       const startTime = Date.now();
+ 
+-      const { promise } = this.whisperContext.transcribe(audioUri, {
++      // Unofficial Android build: Android records AAC (.m4a), but whisper.rn only
++      // reads 16 kHz PCM WAV. Decode with the Android AudioTools module first.
++      let whisperUri = audioUri;
++      let tempWavUri: string | null = null;
++      if (Platform.OS === 'android' && !/\.wav$/i.test(audioUri.split('?')[0])) {
++        const native = requireOptionalNativeModule<{
++          transcodeToWav(uri: string): Promise<{ uri: string; durationMs: number }>;
++          cleanup(uris: string[]): Promise<void>;
++        }>('AudioTools');
++        if (!native) {
++          throw new Error('Audio conversion is unavailable on this device.');
++        }
++        tempWavUri = (await native.transcodeToWav(audioUri)).uri;
++        whisperUri = tempWavUri;
++      }
++
++      try {
++      const { promise } = this.whisperContext.transcribe(whisperUri, {
+         language: opts.language,
+         maxThreads: this.maxThreads,
+         maxLen: opts.wordTimestamps ? 1 : 0,
+@@ -183,6 +202,13 @@ export class LocalWhisperService {
+         processingMs: Date.now() - startTime,
+         ...(opts.wordTimestamps ? { segments: result.segments } : {}),
+       };
++      } finally {
++        if (tempWavUri) {
++          await requireOptionalNativeModule<{ cleanup(uris: string[]): Promise<void> }>('AudioTools')
++            ?.cleanup([tempWavUri])
++            .catch(() => undefined);
++        }
++      }
+     });
+   }
+ 
