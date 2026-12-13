@@ -6,9 +6,12 @@ Unofficial Android APK builds of [OpenWhispr Mobile](https://github.com/OpenWhis
 
 | File | App version | Source | Size | SHA-256 |
 |---|---|---|---|---|
-| [OpenWhispr-1.4.1-build2-android-arm64-unofficial.apk](dist/OpenWhispr-1.4.1-build2-android-arm64-unofficial.apk) | 1.4.1 (versionCode 2) | tag [`v1.12.6`](https://github.com/OpenWhispr/openwhispr/releases/tag/v1.12.6) (`5f6c3ae`) | 68,513,682 bytes | `d483ba2b3e6dc5781752da9fd1e23343ae6f85367b9a85bd70408396e10c6760` |
+| [OpenWhispr-1.4.1-build3-android-arm64-unofficial.apk](dist/OpenWhispr-1.4.1-build3-android-arm64-unofficial.apk) | 1.4.1 (versionCode 3) | tag [`v1.12.6`](https://github.com/OpenWhispr/openwhispr/releases/tag/v1.12.6) (`5f6c3ae`) | 68,517,034 bytes | `24534884a6ed2409ff81890c010ad1758aed99b6f4e173abbbba8784ab8f3f25` |
 
-Build 1 (versionCode 1) closed immediately after opening. Build 2 adds an on-screen crash reporter to find the cause, and disables OTA updates (see below).
+History:
+- Build 1 closed right after opening.
+- Build 2 added an on-screen crash reporter, which showed the cause: `ColorValue: None of the paths in the resource_paths array resolved to a color resource` (iOS color `systemGreen` used as an SVG stroke).
+- Build 3 fixes that crash (change 7 below).
 
 - Android 7.0+ (minSdk 24, targetSdk 36), arm64-v8a only.
 - App ID `io.github.manishyadavji14hash.openwhispr`, so it installs alongside any future official app.
@@ -44,3 +47,4 @@ Changes made after prebuild so the release build compiles:
 6. Build 2: added `CrashReporter.kt` and `CrashActivity.kt` (running in a separate `:crash` process). Uncaught Kotlin/JS exceptions, and native crashes detected on the next launch via `ApplicationExitInfo`, open a screen with the stack trace, device info and recent app log, plus Copy and Share buttons.
 
 Then `./gradlew assembleRelease`.
+7. Build 3: patched React Native's Android `PlatformColor` ([patches/react-native-android-ios-platformcolor.diff](patches/react-native-android-ios-platformcolor.diff)). The app uses iOS semantic colors (`label`, `systemGreen`, `tertiaryLabel`, ...) directly and through NativeWind's `platformColor()`. Android can only resolve `@color/...` resources or `?attr` theme attributes, so an iOS name throws while drawing and kills the app. The patch returns the app's own hex fallback when one is passed, otherwise the iOS light-mode value, otherwise black. Delete `android/app/build/generated/assets` after applying it so Gradle re-bundles the JS.

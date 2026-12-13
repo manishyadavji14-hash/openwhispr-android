@@ -1,0 +1,72 @@
+--- a/node_modules/react-native/Libraries/StyleSheet/PlatformColorValueTypes.android.js
++++ b/node_modules/react-native/Libraries/StyleSheet/PlatformColorValueTypes.android.js
+@@ -13,6 +13,48 @@
+ 
+ import parsePlatformColorArgs from './parsePlatformColorArgs';
+ 
++const IOS_COLORS: {[string]: string} = {
++  label: '#000000',
++  secondaryLabel: '#3C3C4399',
++  tertiaryLabel: '#3C3C434D',
++  quaternaryLabel: '#3C3C432E',
++  placeholderText: '#3C3C434D',
++  link: '#007AFF',
++  separator: '#3C3C4349',
++  opaqueSeparator: '#C6C6C8',
++  systemBackground: '#F8F6F5',
++  secondarySystemBackground: '#F2F2F7',
++  tertiarySystemBackground: '#FFFFFF',
++  systemGroupedBackground: '#F2F2F7',
++  secondarySystemGroupedBackground: '#FFFFFF',
++  tertiarySystemGroupedBackground: '#F2F2F7',
++  systemFill: '#78788033',
++  secondarySystemFill: '#78788029',
++  tertiarySystemFill: '#7676801F',
++  quaternarySystemFill: '#74748014',
++  systemRed: '#FF3B30',
++  systemOrange: '#FF9500',
++  systemYellow: '#FFCC00',
++  systemGreen: '#34C759',
++  systemMint: '#00C7BE',
++  systemTeal: '#30B0C7',
++  systemCyan: '#32ADE6',
++  systemBlue: '#007AFF',
++  systemIndigo: '#5856D6',
++  systemPurple: '#AF52DE',
++  systemPink: '#FF2D55',
++  systemBrown: '#A2845E',
++  systemGray: '#8E8E93',
++  systemGray2: '#AEAEB2',
++  systemGray3: '#C7C7CC',
++  systemGray4: '#D1D1D6',
++  systemGray5: '#E5E5EA',
++  systemGray6: '#F2F2F7',
++  white: '#FFFFFF',
++  black: '#000000',
++  clear: '#00000000',
++};
++
+ /** The actual type of the opaque NativeColorValue on Android platform */
+ type LocalNativeColorValue = {
+   resource_paths?: Array<string>,
+@@ -23,6 +65,20 @@
+   ...args: Array<string | {fallback: string}>
+ ): NativeColorValue => {
+   const {names, fallback} = parsePlatformColorArgs(args);
++  // Unofficial OpenWhispr Android build: the app passes iOS semantic colors
++  // (e.g. 'systemGreen', or NativeWind's platformColor('systemGreen', '#34C759')).
++  // Android resolves names only as '@...' resources or '?...' attributes, so a
++  // miss throws while drawing and crashes the app. Resolve such names to a
++  // plain color string instead.
++  if (!names.some(n => n.startsWith('@') || n.startsWith('?'))) {
++    for (const n of names) {
++      if (/^(#|rgb|hsl)/i.test(n) || n === 'transparent') return (n: any);
++    }
++    for (const n of names) {
++      if (IOS_COLORS[n] != null) return (IOS_COLORS[n]: any);
++    }
++    return ((fallback ?? '#000000'): any);
++  }
+   // Raw fallback (when present) is passed to native untouched and only parsed
+   // on a token miss.
+   const color: LocalNativeColorValue =
